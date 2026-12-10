@@ -301,7 +301,7 @@ gcc -Wall kp.c main.c -o kp -lm
 
 ## 18. Блок-схема чтение файла
 
-![блок-схема чтение файла]()
+![блок-схема чтение файла](https://github.com/pankovadr/kp/blob/master/shema3.drawio.png)
 
 ## 19. Тестирование программы
 
