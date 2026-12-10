@@ -4,12 +4,10 @@
 
 int is_valid_x(double x)
 {
-    if (x < X_MIN || x > X_MAX)
-        return 0;
-    return 1;
+    return (x >= X_MIN && x <= X_MAX);
 }
 
-int read_x(FILE* f, double* x)
+int read_x(FILE *f, double *x)
 {
     char line[256];
     while (fgets(line, sizeof(line), f) != NULL) {
@@ -22,7 +20,7 @@ int read_x(FILE* f, double* x)
 double compute_q(double x)
 {
     if (x < 20.0)
-        return 6.0 * sqrt((x - 20.0) + 1.0) + 5.0;
+        return 6.0 * sqrt(fabs(x - 20.0)) + 5.0;
     else if (x <= 32.0)
         return 2.0 * (x - 26.0) + 50.0;
     else
@@ -32,23 +30,15 @@ double compute_q(double x)
 int control(double q, double lcl, double ucl)
 {
     if (q < lcl || q > ucl)
-        return ST_WARN;
+        return ST_ALARM;
     return ST_NORM;
 }
 
-const char* state_name(int state)
+const char *state_name(int state)
 {
     if (state == ST_NORM)
         return "НОРМА";
-    if (state == ST_WARN)
-        return "ПРЕДУПРЕЖДЕНИЕ";
-    return "НЕИЗВЕСТНО";
-}
-
-void print_header(void)
-{
-    printf("%-10s | %-10s | %s\n", "X", "Q", "Состояние");
-    printf("-----------|------------|-------------------\n");
+    return "ТРЕВОГА";
 }
 
 void print_row(double x, double q, int state)
@@ -59,10 +49,8 @@ void print_row(double x, double q, int state)
         printf("%-10.2f | %-10.2f | %s\n", x, q, state_name(state));
 }
 
-void statistics(const double* q, int n)
+void statistics(void)
 {
-    /* TODO: реализовать на КТ2 - среднее, min, max, размах, приросты */
-    printf("Статистика: модуль расчета будет реализован на следующем этапе (КТ2).\n");
-    printf("Накоплено значений Q: %d\n", n);
-    (void)q;
+    /* TODO: реализовать потоковый расчет на следующем этапе */
+    printf("Статистический анализ будет реализован на следующем этапе.\n");
 }
