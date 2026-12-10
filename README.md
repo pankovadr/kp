@@ -297,7 +297,7 @@ gcc -Wall kp.c main.c -o kp -lm
 
 Работа контроля при обработке файла `input.txt`:
 
-![Работа контроля](https://github.com/pankovadr/kp/blob/master/2026-12-10_22-03-08.png)
+![Работа контроля](https://github.com/pankovadr/kp/blob/master/2026-12-10_22-17-12.png)
 
 
 ## 18. Тестирование программы
