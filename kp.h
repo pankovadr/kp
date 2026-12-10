@@ -3,18 +3,18 @@
 
 #include <stdio.h>
 
-/* Диапазон допустимых показаний датчика (вариант 8), градусы C */
+/* Допустимый диапазон показаний датчика, градусы C */
 #define X_MIN 10.0
 #define X_MAX 50.0
 
-/* Значения по умолчанию для контроля */
+/* Параметры контроля по умолчанию */
 #define Q0_DEFAULT  50.0
 #define LCL_DEFAULT 40.0
 #define UCL_DEFAULT 60.0
 
 /* Коды состояний процесса */
-#define ST_NORM 0
-#define ST_WARN 1
+#define ST_NORM  0
+#define ST_ALARM 1
 
 /**
  * Проверка допустимости показания датчика.
@@ -24,15 +24,15 @@
 int is_valid_x(double x);
 
 /**
- * Чтение одного показания из файла.
- * @param f - указатель на открытый файл
+ * Чтение одного показания из потока.
+ * @param f - указатель на поток (файл или stdin)
  * @param x - адрес, куда записать прочитанное значение
- * @return 1 при успешном чтении, 0 при ошибке или конце файла
+ * @return 1 при успешном чтении, 0 в конце потока или при отсутствии числа
  */
-int read_x(FILE* f, double* x);
+int read_x(FILE *f, double *x);
 
 /**
- * Преобразование показания X в индикатор процесса Q.
+ * Преобразование показания X в показатель Q.
  * @param x - показание датчика, градусы C
  * @return значение Q
  */
@@ -43,7 +43,7 @@ double compute_q(double x);
  * @param q   - текущее значение Q
  * @param lcl - нижняя граница нормы
  * @param ucl - верхняя граница нормы
- * @return код состояния ST_NORM или ST_WARN
+ * @return код состояния ST_NORM или ST_ALARM
  */
 int control(double q, double lcl, double ucl);
 
@@ -52,15 +52,10 @@ int control(double q, double lcl, double ucl);
  * @param state - код состояния
  * @return строка с названием состояния
  */
-const char* state_name(int state);
+const char *state_name(int state);
 
 /**
- * Печать заголовка таблицы результатов.
- */
-void print_header(void);
-
-/**
- * Печать одной строки таблицы результатов.
+ * Печать одной строки результатов контроля.
  * @param x     - показание датчика
  * @param q     - значение Q
  * @param state - код состояния (или -1 для строки с ошибкой)
@@ -68,10 +63,9 @@ void print_header(void);
 void print_row(double x, double q, int state);
 
 /**
- * Статистический анализ массива Q (заглушка, реализация на КТ2).
- * @param q - массив значений Q
- * @param n - количество элементов
+ * Статистический анализ (заглушка, реализация на следующем этапе).
  */
-void statistics(const double* q, int n);
+void statistics(void);
 
 #endif
+
