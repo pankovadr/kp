@@ -3,69 +3,77 @@
 
 #include <stdio.h>
 
-/* Допустимый диапазон показаний датчика, градусы C */
 #define X_MIN 10.0
 #define X_MAX 50.0
-
-/* Параметры контроля по умолчанию */
-#define Q0_DEFAULT  50.0
+#define Q0_DEFAULT 50.0
 #define LCL_DEFAULT 40.0
 #define UCL_DEFAULT 60.0
 
-/* Коды состояний процесса */
-#define ST_NORM  0
-#define ST_ALARM 1
+/** Параметры, которые пользователь может изменить в меню. */
+typedef struct {
+    double q0;
+    double lcl;
+    double ucl;
+} ControlParams;
+
+/** Итог контроля одного допустимого показания. */
+typedef enum {
+    ST_NORM,
+    ST_ALARM
+} ProcessState;
+
+/** Результат попытки считать одно показание. */
+typedef enum {
+    READ_OK,
+    READ_END,
+    READ_FORMAT_ERROR,
+    READ_IO_ERROR
+} ReadStatus;
+
+/** @param params текущие параметры контроля */
+void print_settings(ControlParams params);
+
+/** @param params адрес параметров; неверный ввод не меняет значения */
+void change_settings(ControlParams *params);
 
 /**
- * Проверка допустимости показания датчика.
- * @param x - показание датчика, градусы C
- * @return 1, если X в диапазоне [X_MIN, X_MAX], иначе 0
+ * @param mode адрес для номера пункта
+ * @return 1 при успешном чтении, 0 при неверном выборе, EOF в конце ввода
  */
+int read_menu_choice(int *mode);
+
+/** @param x показание в градусах Цельсия @return 1 для допустимого X, иначе 0 */
 int is_valid_x(double x);
 
 /**
- * Чтение одного показания из потока.
- * @param f - указатель на поток (файл или stdin)
- * @param x - адрес, куда записать прочитанное значение
- * @return 1 при успешном чтении, 0 в конце потока или при отсутствии числа
+ * @param f входной поток
+ * @param x адрес для считанного числа
+ * @return результат чтения: число, конец потока, ошибка формата или сбой
  */
-int read_x(FILE *f, double *x);
+ReadStatus read_x(FILE *f, double *x);
 
-/**
- * Преобразование показания X в показатель Q.
- * @param x - показание датчика, градусы C
- * @return значение Q
- */
+/** @param x допустимое показание @return вычисленный показатель Q */
 double compute_q(double x);
 
-/**
- * Оперативный контроль значения Q по границам LCL и UCL.
- * @param q   - текущее значение Q
- * @param lcl - нижняя граница нормы
- * @param ucl - верхняя граница нормы
- * @return код состояния ST_NORM или ST_ALARM
- */
-int control(double q, double lcl, double ucl);
+/** @param q показатель Q @param params параметры контроля @return состояние */
+ProcessState control(double q, ControlParams params);
 
-/**
- * Название состояния по его коду.
- * @param state - код состояния
- * @return строка с названием состояния
- */
-const char *state_name(int state);
+/** @param state состояние @return его название для вывода */
+const char *state_name(ProcessState state);
 
-/**
- * Печать одной строки результатов контроля.
- * @param x     - показание датчика
- * @param q     - значение Q
- * @param state - код состояния (или -1 для строки с ошибкой)
- */
-void print_row(double x, double q, int state);
+/** @param x показание @param q вычисленный показатель @param state состояние */
+void print_result_row(double x, double q, ProcessState state);
 
-/**
- * Статистический анализ (заглушка, реализация на следующем этапе).
- */
-void statistics(void);
+/** @param x показание за пределами допустимых значений */
+void print_error_row(double x);
+
+/** @param x считанное показание @param params параметры контроля */
+void process(double x, ControlParams params);
+
+/** @param f файл или стандартный ввод @param params параметры контроля */
+void run_stream(FILE *f, ControlParams params);
+
+/** @param params параметры контроля для обработки выбранного источника */
+void run_file(ControlParams params);
 
 #endif
-
