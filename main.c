@@ -1,7 +1,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <locale.h>
-#include "kp.h
+#include "kp.h"
 int main(void)
 {
     ControlParams params = {Q0_DEFAULT, LCL_DEFAULT, UCL_DEFAULT};
