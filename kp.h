@@ -5,6 +5,7 @@
 
 #define X_MIN 10.0
 #define X_MAX 50.0
+
 #define Q0_DEFAULT 50.0
 #define LCL_DEFAULT 40.0
 #define UCL_DEFAULT 60.0
@@ -34,13 +35,13 @@ typedef enum {
 void print_settings(ControlParams params);
 
 /** @param params адрес параметров; неверный ввод не меняет значения */
-void change_settings(ControlParams *params);
+void change_settings(ControlParams* params);
 
 /**
  * @param mode адрес для номера пункта
  * @return 1 при успешном чтении, 0 при неверном выборе, EOF в конце ввода
  */
-int read_menu_choice(int *mode);
+int read_menu_choice(int* mode);
 
 /** @param x показание в градусах Цельсия @return 1 для допустимого X, иначе 0 */
 int is_valid_x(double x);
@@ -50,7 +51,7 @@ int is_valid_x(double x);
  * @param x адрес для считанного числа
  * @return результат чтения: число, конец потока, ошибка формата или сбой
  */
-ReadStatus read_x(FILE *f, double *x);
+ReadStatus read_x(FILE* f, double* x);
 
 /** @param x допустимое показание @return вычисленный показатель Q */
 double compute_q(double x);
@@ -59,7 +60,7 @@ double compute_q(double x);
 ProcessState control(double q, ControlParams params);
 
 /** @param state состояние @return его название для вывода */
-const char *state_name(ProcessState state);
+const char* state_name(ProcessState state);
 
 /** @param x показание @param q вычисленный показатель @param state состояние */
 void print_result_row(double x, double q, ProcessState state);
@@ -71,9 +72,10 @@ void print_error_row(double x);
 void process(double x, ControlParams params);
 
 /** @param f файл или стандартный ввод @param params параметры контроля */
-void run_stream(FILE *f, ControlParams params);
+void run_stream(FILE* f, ControlParams params);
 
 /** @param params параметры контроля для обработки выбранного источника */
 void run_file(ControlParams params);
 
 #endif
+
