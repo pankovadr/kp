@@ -1,11 +1,15 @@
 #define _CRT_SECURE_NO_WARNINGS
-#include <stdio.h>
-#include <locale.h>
 #include "kp.h"
+#include <locale.h>
+#include <windows.h>
 int main(void)
 {
-    ControlParams params = {Q0_DEFAULT, LCL_DEFAULT, UCL_DEFAULT};
+    ControlParams params = { Q0_DEFAULT, LCL_DEFAULT, UCL_DEFAULT };
     int mode;
+
+    setlocale(LC_ALL, "");
+    SetConsoleOutputCP(65001);
+    SetConsoleCP(65001);
 
     puts("Курсовой проект: мониторинг температуры охлаждающей жидкости.");
     puts("Вариант 8.");
@@ -23,12 +27,10 @@ int main(void)
         int choice_status = read_menu_choice(&mode);
         if (choice_status == EOF)
             break;
-
         if (choice_status != 1) {
             fprintf(stderr, "Ошибка: некорректный выбор.\n");
             continue;
         }
-
         if (mode == 0)
             break;
 
@@ -54,4 +56,5 @@ int main(void)
     puts("Завершение работы.");
     return 0;
 }
+
 
