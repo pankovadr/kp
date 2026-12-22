@@ -286,7 +286,7 @@ Visual Studio (Windows): добавить `kp.h`, `kp.c`, `main.c` в проек
 
 Работа контроля при обработке файла `input.txt`:
 
-![Работа контроля]()
+![Работа контроля](https://github.com/pankovadr/kp/blob/master/2026-12-22_21-07-33.png)
 
 ## 18. Блок-схема чтение файла
 
