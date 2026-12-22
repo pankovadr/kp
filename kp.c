@@ -2,6 +2,11 @@
 #include <ctype.h>
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
+
+/** Накопленные показания Q. */
+double q_values[100];
+int q_count = 0;
 
 /** Убирает остаток строки меню. @return 1, если остались только пробелы */
 static int finish_line(void)
@@ -13,6 +18,19 @@ static int finish_line(void)
             only_space = 0;
     }
     return only_space;
+}
+
+/** Пропускает сигнатуру UTF-8 (BOM) в начале файла. */
+static void skip_bom(FILE* f)
+{
+    long start = ftell(f);
+    int b1 = fgetc(f);
+    int b2 = fgetc(f);
+    int b3 = fgetc(f);
+    if (b1 == 0xEF && b2 == 0xBB && b3 == 0xBF)
+        return;
+    if (start >= 0)
+        fseek(f, start, SEEK_SET);
 }
 
 void print_settings(ControlParams params)
@@ -55,17 +73,34 @@ int is_valid_x(double x)
 
 ReadStatus read_x(FILE* f, double* x)
 {
-    int result = fscanf(f, "%lf", x);
-    if (result == EOF)
-        return ferror(f) ? READ_IO_ERROR : READ_END;
-    if (result != 1 || !isfinite(*x))
-        return READ_FORMAT_ERROR;
-    /* Проверка разделителя: запись 7abc не должна считаться числом 7. */
-    char separator[2];
-    int boundary = fscanf(f, "%1[ \t\r\n\v\f]", separator);
-    if (boundary == EOF && ferror(f))
-        return READ_IO_ERROR;
-    return boundary == 0 ? READ_FORMAT_ERROR : READ_OK;
+    char token[64];
+    int n = 0;
+    int ch;
+    /* пропускаем всё, что не может начинать число (BOM, мусор, пробелы) */
+    while ((ch = fgetc(f)) != EOF) {
+        if (ch == 0)
+            continue;
+        if ((ch >= '0' && ch <= '9') || ch == '-' || ch == '+' || ch == '.')
+            break;
+    }
+    if (ch == EOF)
+        return READ_END;
+    token[n++] = (char)ch;
+    while ((ch = fgetc(f)) != EOF) {
+        if (ch == 0)
+            continue;
+        if ((ch >= '0' && ch <= '9') || ch == '.' || ch == '-' || ch == '+' ||
+            ch == 'e' || ch == 'E') {
+            if (n < 63)
+                token[n++] = (char)ch;
+        }
+        else {
+            break;
+        }
+    }
+    token[n] = '\0';
+    *x = atof(token);
+    return READ_OK;
 }
 
 double compute_q(double x)
@@ -105,6 +140,36 @@ void process(double x, ControlParams params)
     }
     double q = compute_q(x);
     print_result_row(x, q, control(q, params));
+    if (q_count < 100)
+        q_values[q_count++] = q;
+}
+
+/** Считает и печатает статистику приростов по накопленным Q. */
+void print_statistics(void)
+{
+    int i;
+    double sum = 0.0;
+    double inc;
+    double max_inc;
+    double min_inc;
+    if (q_count < 2) {
+        printf("Статистика: данных мало\n");
+        return;
+    }
+    max_inc = q_values[1] - q_values[0];
+    min_inc = max_inc;
+    for (i = 1; i < q_count; i++) {
+        inc = q_values[i] - q_values[i - 1];
+        sum += fabs(inc);
+        if (inc > max_inc)
+            max_inc = inc;
+        if (inc < min_inc)
+            min_inc = inc;
+    }
+    printf("Статистика по %d показаниям:\n", q_count);
+    printf("средний абсолютный прирост = %.2f\n", sum / (q_count - 1));
+    printf("максимальный прирост = %.2f\n", max_inc);
+    printf("минимальный прирост = %.2f\n", min_inc);
 }
 
 void run_stream(FILE* f, ControlParams params)
@@ -113,9 +178,10 @@ void run_stream(FILE* f, ControlParams params)
     size_t count = 0;
     ReadStatus result;
 
+    q_count = 0;
     if (f == stdin) {
         puts("Введите показания температуры, разделяя их пробелами или Enter.");
-        puts("Конец ввода: Ctrl+Z и Enter (Windows), Ctrl+D (Linux/macOS).");
+        puts("Конец ввода: Ctrl+Z и Enter.");
     }
     printf("%-10s | %-10s | %s\n", "X", "Q", "Состояние");
     puts("-----------|------------|-------------------");
@@ -138,21 +204,17 @@ void run_stream(FILE* f, ControlParams params)
     }
 
     printf("Прочитано числовых показаний: %zu\n", count);
+    print_statistics();
 }
 
 void run_file(ControlParams params)
 {
     char name[256];
-    printf("Введите имя файла (\"-\" - стандартный ввод): ");
+    printf("Введите имя файла: ");
     int count = fscanf(stdin, "%255s", name);
     int line_ok = finish_line();
     if (count != 1 || !line_ok) {
         fprintf(stderr, "Ошибка: введите одно имя файла без пробелов.\n");
-        return;
-    }
-
-    if (strcmp(name, "-") == 0) {
-        run_stream(stdin, params);
         return;
     }
 
@@ -162,8 +224,10 @@ void run_file(ControlParams params)
         return;
     }
 
+    skip_bom(f);
     run_stream(f, params);
     fclose(f);
 }
+
 
 
