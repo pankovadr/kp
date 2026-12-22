@@ -31,6 +31,10 @@ typedef enum {
     READ_IO_ERROR
 } ReadStatus;
 
+/** Накопленные показания Q и их число. */
+extern double q_values[100];
+extern int q_count;
+
 /** @param params текущие параметры контроля */
 void print_settings(ControlParams params);
 
@@ -71,6 +75,9 @@ void print_error_row(double x);
 /** @param x считанное показание @param params параметры контроля */
 void process(double x, ControlParams params);
 
+/** Печатает статистику приростов по накопленным Q. */
+void print_statistics(void);
+
 /** @param f файл или стандартный ввод @param params параметры контроля */
 void run_stream(FILE* f, ControlParams params);
 
@@ -78,4 +85,5 @@ void run_stream(FILE* f, ControlParams params);
 void run_file(ControlParams params);
 
 #endif
+
 
