@@ -2,20 +2,18 @@
 #include "kp.h"
 #include <locale.h>
 #include <windows.h>
+
 int main(void)
 {
     ControlParams params = { Q0_DEFAULT, LCL_DEFAULT, UCL_DEFAULT };
     int mode;
-
     setlocale(LC_ALL, "");
     SetConsoleOutputCP(65001);
     SetConsoleCP(65001);
-
     puts("Курсовой проект: мониторинг температуры охлаждающей жидкости.");
     puts("Вариант 8.");
     puts("Программа вычисляет Q(X) и проверяет его по границам нормы.");
     print_settings(params);
-
     for (;;) {
         puts("\nМЕНЮ:");
         puts("  1 - настройки контроля");
@@ -23,17 +21,15 @@ int main(void)
         puts("  3 - обработка данных с клавиатуры");
         puts("  0 - выход");
         printf("Выбор: ");
-
-        int choice_status = read_menu_choice(&mode);
-        if (choice_status == EOF)
+        ReadStatus st = read_menu_choice(&mode);
+        if (st == READ_END || st == READ_IO_ERROR)
             break;
-        if (choice_status != 1) {
+        if (st == READ_FORMAT_ERROR) {
             fprintf(stderr, "Ошибка: некорректный выбор.\n");
             continue;
         }
         if (mode == 0)
             break;
-
         switch (mode) {
         case 1:
             change_settings(&params);
@@ -48,11 +44,7 @@ int main(void)
             fprintf(stderr, "Ошибка: неверный пункт меню.\n");
             break;
         }
-
-        if (feof(stdin) || ferror(stdin))
-            break;
     }
-
     puts("Завершение работы.");
     return 0;
 }
