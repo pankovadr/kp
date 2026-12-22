@@ -335,7 +335,7 @@ Visual Studio (Windows): добавить `kp.h`, `kp.c`, `main.c` в проек
 5. Вывести Δср = sum/(q_count−1), max, min.
 6. Конец.
 
-[![Блок-схема статистического модуля]()
+[![Блок-схема статистического модуля](https://github.com/pankovadr/kp/blob/master/Shema4.drawio.png)
 
 ## 22. Примеры расчётов статистики
 
