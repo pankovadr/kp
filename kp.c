@@ -8,16 +8,12 @@
 double q_values[100];
 int q_count = 0;
 
-/** Убирает остаток строки меню. @return 1, если остались только пробелы */
-static int finish_line(void)
+/** Дочитывает остаток строки до перевода строки. */
+static void finish_line(void)
 {
     int c;
-    int only_space = 1;
     while ((c = getchar()) != '\n' && c != EOF) {
-        if (!isspace((unsigned char)c))
-            only_space = 0;
     }
-    return only_space;
 }
 
 /** Пропускает сигнатуру UTF-8 (BOM) в начале файла. */
@@ -46,8 +42,8 @@ void change_settings(ControlParams* params)
     printf("Введите Q0 LCL UCL через пробел: ");
     int count = fscanf(stdin, "%lf %lf %lf",
         &candidate.q0, &candidate.lcl, &candidate.ucl);
-    int line_ok = finish_line();
-    if (count != 3 || !line_ok || !isfinite(candidate.q0) ||
+    finish_line();
+    if (count != 3 || !isfinite(candidate.q0) ||
         !isfinite(candidate.lcl) || !isfinite(candidate.ucl) ||
         candidate.lcl >= candidate.ucl) {
         fprintf(stderr, "Ошибка: нужны три конечных числа и LCL < UCL.\n");
@@ -57,13 +53,17 @@ void change_settings(ControlParams* params)
     print_settings(*params);
 }
 
-int read_menu_choice(int* mode)
+ReadStatus read_menu_choice(int* mode)
 {
-    int result = fscanf(stdin, " %1d", mode);
-    if (result == EOF)
-        return EOF;
-    int line_ok = finish_line();
-    return result == 1 && line_ok;
+    int r = fscanf(stdin, "%d", mode);
+    if (r == EOF)
+        return ferror(stdin) ? READ_IO_ERROR : READ_END;
+    if (r != 1) {
+        finish_line();
+        return READ_FORMAT_ERROR;
+    }
+    finish_line();
+    return READ_OK;
 }
 
 int is_valid_x(double x)
@@ -144,6 +144,13 @@ void process(double x, ControlParams params)
         q_values[q_count++] = q;
 }
 
+/** Печатает заголовок таблицы результатов. */
+void print_table_header(void)
+{
+    printf("%-10s | %-10s | %s\n", "X", "Q", "Состояние");
+    puts("-----------|------------|-------------------");
+}
+
 /** Считает и печатает статистику приростов по накопленным Q. */
 void print_statistics(void)
 {
@@ -183,8 +190,7 @@ void run_stream(FILE* f, ControlParams params)
         puts("Введите показания температуры, разделяя их пробелами или Enter.");
         puts("Конец ввода: Ctrl+Z и Enter.");
     }
-    printf("%-10s | %-10s | %s\n", "X", "Q", "Состояние");
-    puts("-----------|------------|-------------------");
+    print_table_header();
 
     while ((result = read_x(f, &x)) == READ_OK) {
         ++count;
@@ -192,8 +198,6 @@ void run_stream(FILE* f, ControlParams params)
     }
 
     if (result == READ_FORMAT_ERROR) {
-        if (f == stdin)
-            finish_line();
         fprintf(stderr, "Ошибка формата: обработка остановлена.\n");
     }
     else if (result == READ_IO_ERROR) {
@@ -212,8 +216,8 @@ void run_file(ControlParams params)
     char name[256];
     printf("Введите имя файла: ");
     int count = fscanf(stdin, "%255s", name);
-    int line_ok = finish_line();
-    if (count != 1 || !line_ok) {
+    finish_line();
+    if (count != 1) {
         fprintf(stderr, "Ошибка: введите одно имя файла без пробелов.\n");
         return;
     }
@@ -228,6 +232,7 @@ void run_file(ControlParams params)
     run_stream(f, params);
     fclose(f);
 }
+
 
 
 
