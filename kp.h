@@ -43,9 +43,9 @@ void change_settings(ControlParams* params);
 
 /**
  * @param mode адрес для номера пункта
- * @return 1 при успешном чтении, 0 при неверном выборе, EOF в конце ввода
+ * @return READ_OK при успехе, READ_FORMAT_ERROR при неверном выборе, READ_END в конце ввода
  */
-int read_menu_choice(int* mode);
+ReadStatus read_menu_choice(int* mode);
 
 /** @param x показание в градусах Цельсия @return 1 для допустимого X, иначе 0 */
 int is_valid_x(double x);
@@ -53,7 +53,7 @@ int is_valid_x(double x);
 /**
  * @param f входной поток
  * @param x адрес для считанного числа
- * @return результат чтения: число, конец потока, ошибка формата или сбой
+ * @return READ_OK при чтении числа, READ_END в конце потока
  */
 ReadStatus read_x(FILE* f, double* x);
 
@@ -77,6 +77,9 @@ void process(double x, ControlParams params);
 
 /** Печатает статистику приростов по накопленным Q. */
 void print_statistics(void);
+
+/** Печатает заголовок таблицы результатов. */
+void print_table_header(void);
 
 /** @param f файл или стандартный ввод @param params параметры контроля */
 void run_stream(FILE* f, ControlParams params);
