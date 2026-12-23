@@ -1,225 +1,49 @@
+#define _CRT_SECURE_NO_WARNINGS
 #include "kp.h"
-#include <math.h>
-#include <stdlib.h>
+#include <locale.h>
 
-/** Накопленные показания Q. */
-double q_values[100];
-int q_count = 0;
-
-/** Дочитывает остаток строки до перевода строки. */
-static void finish_line(void)
+int main(void)
 {
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF) {
-    }
-}
-
-void print_settings(ControlParams params)
-{
-    printf("Параметры контроля: Q0 = %.2f, LCL = %.2f, UCL = %.2f\n",
-        params.q0, params.lcl, params.ucl);
-}
-
-void change_settings(ControlParams* params)
-{
-    ControlParams candidate;
-    print_settings(*params);
-    printf("Введите Q0 LCL UCL через пробел: ");
-    int count = fscanf(stdin, "%lf %lf %lf",
-        &candidate.q0, &candidate.lcl, &candidate.ucl);
-    finish_line();
-    if (count != 3 || !isfinite(candidate.q0) ||
-        !isfinite(candidate.lcl) || !isfinite(candidate.ucl) ||
-        candidate.lcl >= candidate.ucl) {
-        fprintf(stderr, "Ошибка: нужны три конечных числа и LCL < UCL.\n");
-        return;
-    }
-    *params = candidate;
-    print_settings(*params);
-}
-
-ReadStatus read_menu_choice(int* mode)
-{
-    int r = fscanf(stdin, "%d", mode);
-    if (r == EOF)
-        return ferror(stdin) ? READ_IO_ERROR : READ_END;
-    if (r != 1) {
-        finish_line();
-        return READ_FORMAT_ERROR;
-    }
-    finish_line();
-    return READ_OK;
-}
-
-int is_valid_x(double x)
-{
-    return x >= X_MIN && x <= X_MAX;
-}
-
-ReadStatus read_x(FILE* f, double* x)
-{
-    char token[64];
-    int n = 0;
-    int ch;
-    while ((ch = fgetc(f)) != EOF) {
-        if (ch == 0)
+    ControlParams params = { Q0_DEFAULT, LCL_DEFAULT, UCL_DEFAULT };
+    int mode;
+    setlocale(LC_ALL, "");
+    puts("Курсовой проект: мониторинг температуры охлаждающей жидкости.");
+    puts("Вариант 8.");
+    puts("Программа вычисляет Q(X) и проверяет его по границам нормы.");
+    print_settings(params);
+    for (;;) {
+        puts("\nМЕНЮ:");
+        puts("  1 - настройки контроля");
+        puts("  2 - обработка данных из файла");
+        puts("  3 - обработка данных с клавиатуры");
+        puts("  0 - выход");
+        printf("Выбор: ");
+        ReadStatus st = read_menu_choice(&mode);
+        if (st == READ_END || st == READ_IO_ERROR)
+            break;
+        if (st == READ_FORMAT_ERROR) {
+            fprintf(stderr, "Ошибка: некорректный выбор.\n");
             continue;
-        if ((ch >= '0' && ch <= '9') || ch == '-' || ch == '+' || ch == '.')
-            break;
-    }
-    if (ch == EOF)
-        return READ_END;
-    token[n++] = (char)ch;
-    while ((ch = fgetc(f)) != EOF) {
-        if (ch == 0)
-            continue;
-        if ((ch >= '0' && ch <= '9') || ch == '.' || ch == '-' || ch == '+' ||
-            ch == 'e' || ch == 'E') {
-            if (n < 63)
-                token[n++] = (char)ch;
         }
-        else {
+        if (mode == 0)
             break;
-        }
-    }
-    token[n] = '\0';
-    *x = atof(token);
-    return READ_OK;
-}
-
-double compute_q(double x)
-{
-    if (x < 20.0)
-        return 6.0 * sqrt(fabs(x - 20.0)) + 5.0;
-    if (x <= 32.0)
-        return 2.0 * (x - 26.0) + 50.0;
-    return 0.25 * (x - 32.0) * (x - 32.0) + 55.0;
-}
-
-ProcessState control(double q, ControlParams params)
-{
-    return q >= params.lcl && q <= params.ucl ? ST_NORM : ST_ALARM;
-}
-
-const char* state_name(ProcessState state)
-{
-    return state == ST_NORM ? "НОРМА" : "ТРЕВОГА";
-}
-
-void print_result_row(double x, double q, ProcessState state)
-{
-    printf("%-10.2f | %-10.2f | %s\n", x, q, state_name(state));
-}
-
-void print_error_row(double x)
-{
-    printf("%-10.2f | %-10s | ОШИБКА (вне диапазона 10–50 °C)\n", x, "-");
-}
-
-int process(double x, ControlParams params)
-{
-    if (!is_valid_x(x)) {
-        print_error_row(x);
-        return 0;
-    }
-    double q = compute_q(x);
-    print_result_row(x, q, control(q, params));
-    if (q_count < 100)
-        q_values[q_count++] = q;
-    return 1;
-}
-
-/** Печатает заголовок таблицы результатов. */
-void print_table_header(void)
-{
-    printf("%-10s | %-10s | %s\n", "X", "Q", "Состояние");
-    puts("-----------|------------|-------------------");
-}
-
-/** Считает и печатает статистику приростов по накопленным Q. */
-void print_statistics(void)
-{
-    int i;
-    double sum = 0.0;
-    double inc;
-    double max_inc;
-    double min_inc;
-    if (q_count < 2) {
-        printf("Статистика: данных мало\n");
-        return;
-    }
-    max_inc = q_values[1] - q_values[0];
-    min_inc = max_inc;
-    for (i = 1; i < q_count; i++) {
-        inc = q_values[i] - q_values[i - 1];
-        sum += fabs(inc);
-        if (inc > max_inc)
-            max_inc = inc;
-        if (inc < min_inc)
-            min_inc = inc;
-    }
-    printf("Статистика по %d показаниям:\n", q_count);
-    printf("средний абсолютный прирост = %.2f\n", sum / (q_count - 1));
-    printf("максимальный прирост = %.2f\n", max_inc);
-    printf("минимальный прирост = %.2f\n", min_inc);
-}
-int run_stream(FILE* f, ControlParams params)
-{
-    double x;
-    size_t count = 0;
-    ReadStatus result;
-    while ((result = read_x(f, &x)) == READ_OK) {
-        ++count;
-        if (!process(x, params)) {
-            fprintf(stderr, "Обработка остановлена: ошибка диапазона.\n");
+        switch (mode) {
+        case 1:
+            change_settings(&params);
+            break;
+        case 2:
+            run_file(params);
+            break;
+        case 3:
+            run_stream(stdin, params);
+            break;
+        default:
+            fprintf(stderr, "Ошибка: неверный пункт меню.\n");
             break;
         }
     }
-    q_count = 0;
-    if (f == stdin) {
-        puts("Введите показания температуры, разделяя их пробелами или Enter.");
-        puts("Конец ввода: Ctrl+Z и Enter.");
-    }
-    print_table_header();
-
-    while ((result = read_x(f, &x)) == READ_OK) {
-        ++count;
-        if (!process(x, params)) {
-            fprintf(stderr, "Обработка остановлена: ошибка диапазона.\n");
-            break;
-        }
-    }
-
-    if (result == READ_IO_ERROR) {
-        fprintf(stderr, "Ошибка чтения входного потока.\n");
-    }
-    else if (count == 0) {
-        fprintf(stderr, "Предупреждение: показания отсутствуют.\n");
-    }
-
-    printf("Прочитано числовых показаний: %zu\n", count);
-    print_statistics();
-}
-
-void run_file(ControlParams params)
-{
-    char name[256];
-    printf("Введите имя файла: ");
-    int count = fscanf(stdin, "%255s", name);
-    finish_line();
-    if (count != 1) {
-        fprintf(stderr, "Ошибка: введите одно имя файла без пробелов.\n");
-        return;
-    }
-
-    FILE* f = fopen(name, "r");
-    if (f == NULL) {
-        fprintf(stderr, "Ошибка: не удалось открыть файл '%s'.\n", name);
-        return;
-    }
-
-    run_stream(f, params);
-    fclose(f);
+    puts("Завершение работы.");
+    return 0;
 }
 
 
