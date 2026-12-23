@@ -1,7 +1,5 @@
 #include "kp.h"
-#include <ctype.h>
 #include <math.h>
-#include <string.h>
 #include <stdlib.h>
 
 /** Накопленные показания Q. */
@@ -14,19 +12,6 @@ static void finish_line(void)
     int c;
     while ((c = getchar()) != '\n' && c != EOF) {
     }
-}
-
-/** Пропускает сигнатуру UTF-8 (BOM) в начале файла. */
-static void skip_bom(FILE* f)
-{
-    long start = ftell(f);
-    int b1 = fgetc(f);
-    int b2 = fgetc(f);
-    int b3 = fgetc(f);
-    if (b1 == 0xEF && b2 == 0xBB && b3 == 0xBF)
-        return;
-    if (start >= 0)
-        fseek(f, start, SEEK_SET);
 }
 
 void print_settings(ControlParams params)
@@ -76,7 +61,6 @@ ReadStatus read_x(FILE* f, double* x)
     char token[64];
     int n = 0;
     int ch;
-    /* пропускаем всё, что не может начинать число (BOM, мусор, пробелы) */
     while ((ch = fgetc(f)) != EOF) {
         if (ch == 0)
             continue;
@@ -132,16 +116,17 @@ void print_error_row(double x)
     printf("%-10.2f | %-10s | ОШИБКА (вне диапазона 10–50 °C)\n", x, "-");
 }
 
-void process(double x, ControlParams params)
+int process(double x, ControlParams params)
 {
     if (!is_valid_x(x)) {
         print_error_row(x);
-        return;
+        return 0;
     }
     double q = compute_q(x);
     print_result_row(x, q, control(q, params));
     if (q_count < 100)
         q_values[q_count++] = q;
+    return 1;
 }
 
 /** Печатает заголовок таблицы результатов. */
@@ -178,13 +163,18 @@ void print_statistics(void)
     printf("максимальный прирост = %.2f\n", max_inc);
     printf("минимальный прирост = %.2f\n", min_inc);
 }
-
-void run_stream(FILE* f, ControlParams params)
+int run_stream(FILE* f, ControlParams params)
 {
     double x;
     size_t count = 0;
     ReadStatus result;
-
+    while ((result = read_x(f, &x)) == READ_OK) {
+        ++count;
+        if (!process(x, params)) {
+            fprintf(stderr, "Обработка остановлена: ошибка диапазона.\n");
+            break;
+        }
+    }
     q_count = 0;
     if (f == stdin) {
         puts("Введите показания температуры, разделяя их пробелами или Enter.");
@@ -194,13 +184,13 @@ void run_stream(FILE* f, ControlParams params)
 
     while ((result = read_x(f, &x)) == READ_OK) {
         ++count;
-        process(x, params);
+        if (!process(x, params)) {
+            fprintf(stderr, "Обработка остановлена: ошибка диапазона.\n");
+            break;
+        }
     }
 
-    if (result == READ_FORMAT_ERROR) {
-        fprintf(stderr, "Ошибка формата: обработка остановлена.\n");
-    }
-    else if (result == READ_IO_ERROR) {
+    if (result == READ_IO_ERROR) {
         fprintf(stderr, "Ошибка чтения входного потока.\n");
     }
     else if (count == 0) {
@@ -228,10 +218,10 @@ void run_file(ControlParams params)
         return;
     }
 
-    skip_bom(f);
     run_stream(f, params);
     fclose(f);
 }
+
 
 
 
