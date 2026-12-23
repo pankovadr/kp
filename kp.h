@@ -20,7 +20,8 @@ typedef struct {
 /** Итог контроля одного допустимого показания. */
 typedef enum {
     ST_NORM,
-    ST_ALARM
+    ST_ALARM,
+    ST_ERROR
 } ProcessState;
 
 /** Результат попытки считать одно показание. */
@@ -73,7 +74,7 @@ void print_result_row(double x, double q, ProcessState state);
 void print_error_row(double x);
 
 /** @param x считанное показание @param params параметры контроля */
-void process(double x, ControlParams params);
+int process(double x, ControlParams params);
 
 /** Печатает статистику приростов по накопленным Q. */
 void print_statistics(void);
@@ -82,7 +83,7 @@ void print_statistics(void);
 void print_table_header(void);
 
 /** @param f файл или стандартный ввод @param params параметры контроля */
-void run_stream(FILE* f, ControlParams params);
+int run_stream(FILE* f, ControlParams params);
 
 /** @param params параметры контроля для обработки выбранного источника */
 void run_file(ControlParams params);
